@@ -2,7 +2,7 @@
 layout: default
 title: "TP6 — Fusionner et résoudre les conflits"
 nav_order: 8
-published: false
+published: true
 ---
 
 # TP6 — Fusionner et résoudre les conflits
@@ -26,7 +26,14 @@ published: false
 - faire marche arrière quand la fusion part mal.
 
 > **Avant de commencer**
-> Placez-vous dans le dépôt du groupe `guide-groupe`, puis vérifiez deux choses :
+> Placez-vous dans le dépôt **du groupe** — pas dans votre dépôt personnel `guide-survie` :
+>
+> ```bash
+> cd ~/Desktop/guide-groupe
+> pwd
+> ```
+>
+> Puis vérifiez où vous en êtes :
 >
 > ```bash
 > git status
@@ -35,6 +42,15 @@ published: false
 > Vous devez lire `On branch main` et `nothing to commit, working tree clean`.
 > Si ce n'est pas le cas, terminez d'abord ce que vous aviez commencé au TP5 (`git add` puis `git commit`), ou demandez.
 {: .note }
+
+> **Pilotes** : si vous avez continué à travailler dans votre dossier d'origine plutôt que dans `guide-groupe`, c'est lui votre dépôt de groupe. Vérifiez-le avant de commencer :
+>
+> ```bash
+> git remote -v
+> ```
+>
+> L'adresse affichée doit être celle du dépôt du groupe.
+{: .warning }
 
 ---
 
@@ -78,58 +94,128 @@ Quatre branches partent du même commit et aucune ne se rejoint. C'est exactemen
 
 Nous allons fusionner les quatre branches. Mais **pas tout de suite dans `main`** : on s'entraîne d'abord dans une branche jetable, pour que personne n'abîme la branche officielle du groupe.
 
+Vérifiez d'abord que vous êtes bien placés dans la branche main:
+
+```bash
+git switch main
+```
+
+Créez ensuite une nouvelle branche:
+
 ```bash
 git switch -c essai
 ```
 
 Vous êtes sur une branche `essai`, strictement identique à `main` pour l'instant.
 
-Fusionnez la première branche de votre groupe (remplacez le prénom) :
+> **À partir d'ici, vos écrans ne vont plus être identiques.**
+> C'est voulu, et c'est tout l'intérêt de l'étape 3. Gardez un papier à côté de vous : pour **chacune** des quatre fusions, notez le mot-clé que Git vous répond. Vous en aurez besoin dans dix minutes.
+{: .note }
+
+Fusionnez la branche du membre 1 votre groupe (remplacez le prénom) :
 
 ```bash
 git merge origin/fiche-amira
 ```
 
-```
-Updating 63b8bdf..5f546ce
-Fast-forward
- data/fiches.js | 10 ++++++++++
- 1 file changed, 10 insertions(+)
-```
+Git va vous répondre l'une de ces trois choses. Repérez la vôtre :
 
-Retenez le mot **`Fast-forward`**. Nous y revenons à l'étape 3.
+| Ce que Git affiche | Ce que vous faites |
+|:---|:---|
+| `Fast-forward` | rien de plus, enchaînez |
+| `Merge made by the 'ort' strategy.` | `nano` s'ouvre → voir le premier encadré rouge ci-dessous |
+| `CONFLICT (content): Merge conflict in ...` | voir le second encadré rouge |
 
-Fusionnez maintenant la deuxième :
+Fusionnez ensuite les trois autres branches de votre groupe, une par une, en notant à chaque fois la réponse de Git :
 
 ```bash
 git merge origin/fiche-youssef
-```
-
-```
-Auto-merging data/fiches.js
-Merge made by the 'ort' strategy.
- data/fiches.js | 10 ++++++++++
- 1 file changed, 10 insertions(+)
-```
-
-Le message a changé : **`Merge made by the 'ort' strategy`**. Même commande, résultat différent.
-
-> **nano va s'ouvrir, c'est normal**
-> À partir de cette deuxième fusion, Git crée un commit — et comme pour tout commit, il vous demande d'en valider le message. `nano` s'ouvre avec un texte déjà rempli, du genre `Merge remote-tracking branch 'origin/fiche-youssef' into essai`.
->
-> Ce message est bon tel quel : **`Ctrl+O`, `Entrée`, `Ctrl+X`** et on continue. Ne le réécrivez pas.
-{: .warning }
-
-Fusionnez les deux dernières branches de votre groupe, de la même façon :
-
-```bash
 git merge origin/fiche-sarra
 git merge origin/fiche-mehdi
 ```
 
+> **Si votre message est _Merge made by the 'ort' strategy._**
+> nano va s'ouvrir, c'est normal! 
+> Dès qu'une fusion crée un commit, Git vous demande d'en valider le message — comme pour tout commit. `nano` s'ouvre avec un texte déjà rempli, du genre `Merge remote-tracking branch 'origin/fiche-youssef' into essai`.
+>
+> Ce message est bon tel quel (sauf si vous voulez le traduire en français pour des raisons de cohérence) : **`Ctrl+O`, `Entrée`, `Ctrl+X`** et on continue. 
+{: .warning }
+
+> **Si Git vous annonce un `CONFLICT`**
+>
+> Vous n'êtes pas en panne, et vous n'avez rien cassé. Cela veut dire que votre `main` a été modifié à un moment où il n'aurait pas dû l'être — par vous ou par quelqu'un de votre groupe — et que cette modification touche le même endroit du fichier que la branche que vous fusionnez.
+>
+> Vous allez simplement faire, avec un peu d'avance, ce que toute la classe fera en partie B. Suivez ces quatre gestes :
+>
+> **1.** Regardez où vous en êtes :
+>
+> ```bash
+> git status
+> ```
+>
+> Vous lisez `both modified: data/fiches.js`.
+>
+> **2.** Ouvrez `data/fiches.js` et cherchez les chevrons. Vous verrez quelque chose comme ceci :
+>
+> ```
+>   {
+> <<<<<<< HEAD
+>     titre: "La fiche qui était sur main",
+>     auteur: "quelqu'un"
+> =======
+>     titre: "Fiche B de amira",
+>     auteur: "amira"
+>   },
+>
+>   {
+>     titre: "Fiche A de amira",
+>     auteur: "amira"
+> >>>>>>> origin/fiche-amira
+>   },
+> ```
+>
+> **Attention au piège** : dans cet exemple, l'accolade `{` est **au-dessus** des balises, et `},` est **en dessous**. Si vous vous contentez de supprimer les trois lignes de balises, vous collez deux fiches en une seule et le site ne s'affichera plus.
+>
+> Pour garder les deux, enlevez les balises **et** rajoutez l'accolade fermante et l'accolade ouvrante qui manquent au milieu :
+>
+> ```
+>   {
+>     titre: "La fiche qui était sur main",
+>     auteur: "quelqu'un"
+>   },
+>
+>   {
+>     titre: "Fiche B de amira",
+>     auteur: "amira"
+>   },
+>
+>   {
+>     titre: "Fiche A de amira",
+>     auteur: "amira"
+>   },
+> ```
+>
+> **3.** Dites à Git que c'est réglé, puis terminez la fusion :
+>
+> ```bash
+> git add data/fiches.js
+> git commit
+> ```
+>
+> **4.** Vérifiez tout de suite en ouvrant `index.html` dans votre navigateur. Si les fiches s'affichent, c'est gagné — continuez avec les branches suivantes.
+>
+> **Perdu ?** `git merge --abort` vous ramène à l'état d'avant la fusion, sans rien casser. Appelez, et relancez ensuite.
+{: .warning }
+
 ---
 
-### T09 · Étape 3 — Lire ce qui vient de se passer
+### T09 · Étape 3 — Comparer, puis comprendre
+
+**Avant de lire la suite, comparez votre papier avec celui de vos voisins.**
+
+Vous avez tous tapé exactement les mêmes commandes. Vous n'avez pas tous obtenu les mêmes réponses. Certains ont lu `Fast-forward` à la première fusion, d'autres non. Certains ont eu un conflit, la plupart non.
+
+Ce n'est ni une erreur, ni du hasard. Regardons pourquoi.
 
 ```bash
 git log --oneline --graph
@@ -149,22 +235,29 @@ git log --oneline --graph
 ...
 ```
 
-Trois commits de fusion, chacun avec **deux parents** — c'est la double barre `|\` qui le signale.
+Des commits de fusion, chacun avec **deux parents** — c'est la double barre `|\` qui le signale.
 
-Et la première fusion, celle de `fiche-amira` ? Elle n'a laissé **aucun commit**. Cherchez-la dans le graphe : elle n'y est pas.
+Si vous avez lu `Fast-forward` quelque part, cherchez cette fusion-là dans le graphe : **elle n'y est pas.** Elle n'a laissé aucun commit.
 
 | Ce que Git a affiché | Ce qu'il a fait | Pourquoi |
 |:---|:---|:---|
-| `Fast-forward` | déplacé l'étiquette `essai` en avant | `essai` n'avait rien de nouveau : la branche d'Amira contenait déjà toute son histoire |
-| `Merge made by the 'ort' strategy` | créé un commit de fusion à deux parents | les deux branches avaient chacune avancé de leur côté |
+| `Fast-forward` | déplacé l'étiquette `essai` en avant | la branche d'arrivée n'avait **rien de nouveau** : l'autre contenait déjà toute son histoire |
+| `Merge made by the 'ort' strategy` | créé un commit de fusion à deux parents | les deux branches avaient **chacune avancé** de leur côté |
+| `CONFLICT` | rien du tout, il s'est arrêté | les deux branches avaient modifié **la même ligne**, et ce choix-là ne lui appartient pas |
 
 > **À retenir**
-> Ce n'est pas vous qui choisissez : **Git choisit la forme de la fusion en fonction de la forme de l'histoire.** Si la branche d'arrivée n'a pas bougé depuis le point de départ, il avance simplement l'étiquette. Sinon, il fabrique un commit qui réunit les deux histoires.
+> Ce n'est pas vous qui choisissez, et ce n'est pas votre ordinateur qui décide : **Git choisit la forme de la fusion en fonction de la forme de l'histoire.**
+>
+> C'est précisément pour ça que vous n'avez pas tous eu la même réponse. Vos quatre branches sont parties du même endroit, mais votre `main` à vous n'était peut-être pas au même point que celui du voisin. Histoires différentes, donc fusions différentes.
+{: .note }
+
+> **Si vous avez eu un conflit à l'étape 2**
+> Votre `main` avait reçu une modification directe, au lieu de passer par une branche. Ce n'est pas grave et c'est très fréquent, mais retenez le réflexe : **on ne travaille pas directement sur `main`.** Une tâche, une branche. C'est tout l'objet de la séance précédente, et vous venez d'en voir la raison.
 {: .note }
 
 Maintenant, ouvrez `index.html` dans votre navigateur.
 
-Les douze fiches du groupe sont là. Personne n'a copié-collé le travail de personne, et pourtant tout est réuni dans un seul fichier. **C'est ça, fusionner.**
+Les fiches de tout le groupe sont là. Personne n'a copié-collé le travail de personne, et pourtant tout est réuni dans un seul fichier. **C'est ça, fusionner.**
 
 ---
 
@@ -184,7 +277,7 @@ Updating 63b8bdf..dc5ff51
 Fast-forward
 ```
 
-`Fast-forward` encore : `main` n'avait pas bougé, Git avance juste l'étiquette. Poussez :
+Un `Fast-forward`, et cette fois **tout le monde l'obtient** : `essai` est partie de `main` et `main` n'a pas bougé depuis, Git avance donc simplement l'étiquette. Si vous n'aviez pas vu de `Fast-forward` à l'étape 2, le voici. Poussez :
 
 ```bash
 git push
@@ -205,6 +298,9 @@ Fast-forward
 ```
 
 Vous récupérez la version du pilote. Vérifiez avec `git log --oneline --graph` que tout le monde dans le groupe voit maintenant **exactement le même graphe**.
+
+> Si ce `git pull` vous répond autre chose qu'un `Fast-forward`, c'est que votre `main` local avait lui aussi bougé. Un `Merge made by the 'ort' strategy` ne pose aucun problème : validez le message dans `nano` et continuez. Un `CONFLICT` se règle avec les quatre gestes de l'étape 2.
+{: .note }
 
 ---
 
@@ -233,7 +329,7 @@ If you are sure you want to delete it, run 'git branch -D essai'
 ```
 
 > **Pourquoi ce refus ?**
-> Vous avez tous les douze fiches, donc le **contenu** est identique. Mais chacun a fabriqué ses propres commits de fusion, de son côté. Les vôtres ne sont pas dans l'histoire de `main` — c'est celle du pilote qui a été retenue.
+> Vous avez tous l'ensemble des fiches, donc le **contenu** est identique. Mais chacun a fabriqué ses propres commits de fusion, de son côté. Les vôtres ne sont pas dans l'histoire de `main` — c'est celle du pilote qui a été retenue.
 >
 > Git vous prévient donc : « cette branche contient des commits qui n'existent nulle part ailleurs, tu es sûre ? ». Ici oui, on est sûrs : ces commits ne contiennent rien que `main` n'ait déjà.
 {: .note }
@@ -277,6 +373,9 @@ Ouvrez `css/style.css` et remplacez la valeur de `--couleur-accent` (ligne 4) pa
 ```bash
 git commit -a -m "Couleur d'accent en vert"
 ```
+
+> **L'option `-a`** fait `git add` et `git commit` en une seule commande, **pour les fichiers que Git suit déjà** — comme `css/style.css` ici. Attention : elle **ignore les fichiers nouveaux**, pour lesquels `git add` reste nécessaire.
+{: .note }
 
 Deuxième branche, **repartie de `main`**, donc sans le vert :
 
@@ -380,8 +479,10 @@ nothing to commit, working tree clean
 
 Tout est revenu comme avant la fusion : plus de balises dans le fichier, plus de fusion en cours, votre vert est intact.
 
-> **`git merge --abort` est sans danger**
-> Il n'existe que pendant une fusion non terminée, et il ne détruit rien de ce qui était commité. Face à un conflit que vous ne comprenez pas, c'est toujours un geste légitime : on annule, on respire, on demande, on recommence.
+> **`git merge --abort` est sans danger pour votre historique**
+> Il ne détruit jamais rien de ce qui était commité. Face à un conflit que vous ne comprenez pas, c'est toujours un geste légitime : on annule, on respire, on demande, on recommence.
+>
+> Il reste disponible **tant que vous n'avez pas fait `git commit`** — même après un `git add`. Mais attention : dans ce cas, il annule **aussi la résolution que vous veniez d'écrire**. On annule quand on est perdu au début, pas quand on a presque fini.
 {: .note }
 
 ---
@@ -484,7 +585,7 @@ Et la sortie de secours, à tout moment avant l'étape 4 : **`git merge --abort`
 ---
 
 > **Rendu du TP6**
-> Dans le dossier partagé `Soumissions/Soumission TP6/Groupe <num_groupe>`, déposez :
+> Dans le dossier partagé `Soumissions/Groupe <num_groupe>/TP6`, déposez :
 >
 > 1. une **capture d'écran** du résultat de `git log --oneline --graph` sur votre `main`, après la fusion officielle de l'étape 4 ;
 > 2. une **capture d'écran** de votre `index.html` ouvert dans le navigateur, avec les douze fiches du groupe ;
@@ -497,4 +598,6 @@ Et la sortie de secours, à tout moment avant l'étape 4 : **`git merge --abort`
 
 ## Pour aller plus loin
 
-Si vous avez fini en avance, le fichier `defis.md` de votre dépôt vous attend. Les défis ★★ se prêtent bien au travail en branche : créez-en une, faites votre défi dessus, fusionnez-la dans `main` quand elle marche.
+Si vous avez fini en avance, le fichier `defis.md` de votre dépôt **personnel** `guide-survie` vous attend. Les défis se prêtent bien au travail en branche : créez-en une, faites votre défi dessus, fusionnez-la dans `main` quand elle marche.
+
+Déposez votre travail dans `Soumissions/Soumission TP6/Groupe <num_groupe>`, dans un fichier nommé `defi-<prénom>`, pour un bonus. Joignez les captures d'écran qui montrent l'originalité de votre travail.

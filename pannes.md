@@ -551,3 +551,169 @@ git diff
 ```
 
 Les balises oubliées y sautent aux yeux.
+
+## Pull Requests
+### Le bouton `Merge pull request` est grisé
+
+La cause est presque toujours la même : **GitHub annonce des conflits**. Voir l'entrée suivante.
+
+Si le dépôt a été configuré pour exiger des relectures, deux autres causes s'ajoutent :
+
+- **personne n'a encore approuvé** ;
+- **votre relecteur a demandé des modifications** et ne les a pas levées. Dans ce cas, seule une nouvelle approbation **de cette même personne** débloque la fusion.
+
+---
+
+### Mon relecteur a demandé des modifications, et je peux quand même fusionner
+
+Oui, et ce n'est pas un bug.
+
+Par défaut, `Request changes` est **purement informatif** : GitHub ne bloque pas la fusion. Le refus ne devient bloquant que si le dépôt a été configuré pour exiger des relectures.
+
+**Ce n'est donc pas la technique qui vous en empêche, c'est la règle que votre équipe s'est donnée.** Et c'est le cas dans la grande majorité des projets réels.
+
+Fusionner malgré un `Request changes` sans en avoir parlé à son relecteur est, dans une équipe, une faute — pas une erreur de manipulation.
+
+---
+
+### `This branch has conflicts that must be resolved`
+
+Quelqu'un a modifié la même zone que vous et sa pull request a été fusionnée **avant** la vôtre. Votre branche est partie d'un `main` qui a changé depuis.
+
+La façon la plus sûre de s'en sortir est de régler le conflit **chez vous**, où vous avez vos outils :
+
+```bash
+git switch main
+git pull
+git switch <votre-branche>
+git merge main
+```
+
+Vous retrouvez un conflit ordinaire : les quatre gestes de la séance 7 s'appliquent (`git status`, enlever les balises, `git add`, `git commit`). Puis :
+
+```bash
+git push
+```
+
+La pull request se met à jour toute seule et le bouton redevient vert.
+
+---
+
+### Je ne peux pas approuver ma propre pull request
+
+Normal, et ce n'est pas un bug : GitHub l'interdit. On ne valide pas son propre travail.
+
+Si personne n'est disponible pour vous relire, vous pouvez toujours fusionner sans approbation — mais ce n'est pas l'exercice.
+
+---
+
+### J'ai corrigé, mais la pull request affiche encore l'ancienne version
+
+Deux vérifications :
+
+```bash
+git branch        # suis-je bien sur MA branche, pas sur main ?
+git status        # mon commit est-il fait ?
+git log --oneline -2
+```
+
+Puis `git push`. Une pull request ne voit que ce qui est **poussé** : un commit resté en local n'y apparaît pas.
+
+> Si vous avez corrigé en étant sur `main` par erreur, ne recommencez pas tout : prévenez, on récupère le commit ensemble.
+
+---
+
+### La branche a disparu de GitHub mais elle est encore chez moi
+
+Normal. Le bouton `Delete branch` de GitHub ne supprime la branche que **sur le serveur**.
+
+```bash
+git fetch --prune              # efface la photographie devenue inutile
+git branch -d <la-branche>     # supprime votre branche locale
+```
+
+## Fork et Contributions
+
+### `The repository guide-survie already exists on this account`
+
+Vous possédez déjà un dépôt de ce nom — celui de la séance 2. GitHub refuse les doublons sur un même compte.
+
+Dans la fenêtre de fork, **changez le champ *Repository name*** avant de valider :
+
+```
+guide-survie-groupe3
+```
+
+---
+
+### J'ai poussé, mais rien n'apparaît chez le groupe partenaire
+
+Normal. `git push` envoie votre branche sur **`origin`**, c'est-à-dire sur **votre fork** — pas chez eux.
+
+Pour que votre travail leur parvienne, il faut **ouvrir une pull request** depuis votre fork vers leur dépôt. Tant que vous ne l'avez pas fait, ils ne voient rien.
+
+---
+
+### `remote: Permission to <partenaire>/guide-survie.git denied`
+
+```
+remote: Permission to pilote-groupe3/guide-survie.git denied to mon-compte.
+fatal: unable to access '...': The requested URL returned error: 403
+```
+
+Vous essayez de pousser **directement chez le partenaire**, où vous n'avez aucun droit. C'est précisément ce que le fork est là pour éviter.
+
+Vérifiez où vous êtes et vers qui vous poussez :
+
+```bash
+pwd
+git remote -v
+```
+
+Vous devez être dans votre fork (`guide-survie-groupe3`), et pousser vers `origin`. Si vous aviez tapé `git push upstream`, recommencez avec :
+
+```bash
+git push origin <votre-branche>
+```
+
+> On ne pousse **jamais** vers `upstream`. On lui propose, par une pull request.
+
+---
+
+### Ma pull request vise le mauvais dépôt
+
+Avant de cliquer sur *Create pull request*, quatre informations s'affichent, pas deux :
+
+```
+base repository: partenaire/guide-survie    base: main
+head repository: moi/guide-survie-groupe3   compare: ma-branche
+```
+
+Si `base repository` est le vôtre, vous vous proposez votre propre travail à vous-même. Les deux menus déroulants sont modifiables : corrigez-les sur place.
+
+Si la pull request est déjà créée, fermez-la et recommencez — on ne peut pas changer le dépôt cible d'une pull request existante.
+
+---
+
+### Mon fork est en retard sur le projet d'origine
+
+GitHub affiche : *This branch is N commits behind*.
+
+```bash
+git fetch upstream
+git switch main
+git merge upstream/main
+git push
+```
+
+> Les trois premières commandes ne mettent à jour que votre copie **locale**. Sans le `git push`, votre fork sur GitHub reste en retard.
+
+---
+
+### L'issue ne s'est pas fermée toute seule après la fusion
+
+Vérifiez d'abord l'orthographe dans la description de la pull request : `Fixes #3`, avec le `#` collé au numéro.
+
+Et surtout : le mot-clé ne fonctionne **que** si la pull request visait la branche par défaut (`main`). Vers une autre branche, il est ignoré.
+
+Si le lien n'a pas pris, ce n'est pas grave : fermez l'issue à la main avec **Close issue**, en commentant quelle pull request l'a résolue.
