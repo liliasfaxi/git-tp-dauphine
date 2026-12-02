@@ -2,7 +2,7 @@
 layout: default
 title: "TP8 — Contribuer chez les autres"
 nav_order: 10
-published: false
+published: true
 ---
 
 # TP8 — Contribuer chez les autres
