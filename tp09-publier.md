@@ -2,7 +2,7 @@
 layout: default
 title: "TP9 — Publier et clore"
 nav_order: 11
-published: false
+published: true
 ---
 
 # TP9 — Publier et clore
